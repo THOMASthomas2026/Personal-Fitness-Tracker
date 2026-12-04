@@ -8,6 +8,7 @@ import com.stride.fitness.domain.Profile;
 import com.stride.fitness.domain.WeeklyExercise;
 import com.stride.fitness.persistence.ProfileEntity;
 import com.stride.fitness.persistence.ProfileRepository;
+import com.stride.fitness.persistence.FitnessAccountRepository;
 import com.stride.fitness.persistence.WorkoutEntity;
 import com.stride.fitness.persistence.WorkoutRepository;
 import java.time.LocalDate;
@@ -36,7 +37,6 @@ public class FitnessService {
                                 int calorieTarget, double weeklyTarget, LocalDate today,
                                 double dailyCalories, double weeklyCalories) {}
 
-    private static final long PROFILE_ID = 1L;
     private static final int DAILY_CALORIE_TARGET = 500;
     private static final double WEEKLY_CALORIE_TARGET = 3500.0;
     private static final List<String> DAYS = List.of(
@@ -44,23 +44,26 @@ public class FitnessService {
 
     private final ProfileRepository profileRepository;
     private final WorkoutRepository workoutRepository;
+    private final FitnessAccountRepository accountRepository;
     private final ExerciseCatalog catalog;
 
     public FitnessService(ProfileRepository profileRepository, WorkoutRepository workoutRepository,
-                          ExerciseCatalog catalog) {
+                          FitnessAccountRepository accountRepository, ExerciseCatalog catalog) {
         this.profileRepository = profileRepository;
         this.workoutRepository = workoutRepository;
+        this.accountRepository = accountRepository;
         this.catalog = catalog;
     }
 
     @Transactional
-    public DashboardView dashboard() {
-        ProfileEntity entity = getProfileEntity();
+    public DashboardView dashboard(long accountId) {
+        ProfileEntity entity = getProfileEntity(accountId);
         Profile profile = toDomainProfile(entity);
-        List<WorkoutView> daily = workoutRepository.findByWorkoutDateOrderByIdAsc(LocalDate.now()).stream()
+        List<WorkoutView> daily = workoutRepository
+            .findByAccount_IdAndWorkoutDateOrderByIdAsc(accountId, LocalDate.now()).stream()
             .map(workout -> toWorkoutView(workout, profile))
             .toList();
-        List<DayView> week = getWeek(profile);
+        List<DayView> week = getWeek(accountId, profile);
         return new DashboardView(
             toProfileView(entity, profile),
             daily,
@@ -74,13 +77,13 @@ public class FitnessService {
     }
 
     @Transactional
-    public ProfileView profile() {
-        ProfileEntity entity = getProfileEntity();
+    public ProfileView profile(long accountId) {
+        ProfileEntity entity = getProfileEntity(accountId);
         return toProfileView(entity, toDomainProfile(entity));
     }
 
     @Transactional
-    public ProfileView updateProfile(ProfileRequest request) {
+    public ProfileView updateProfile(long accountId, ProfileRequest request) {
         if (request == null || request.name() == null || request.name().isBlank()
             || request.name().trim().length() > 60) {
             throw new IllegalArgumentException("Enter a name of up to 60 characters.");
@@ -97,15 +100,15 @@ public class FitnessService {
             throw new IllegalArgumentException("Weight must be between 20 and 300 kilograms.");
         }
         Gender gender = parseGender(request.gender());
-        ProfileEntity entity = getProfileEntity();
+        ProfileEntity entity = getProfileEntity(accountId);
         entity.update(request.name().trim(), request.age(), request.height(), request.weight(), gender);
         return toProfileView(profileRepository.save(entity), toDomainProfile(entity));
     }
 
     @Transactional
-    public ProfileView resetProfile() {
-        profileRepository.deleteById(PROFILE_ID);
-        ProfileEntity entity = getProfileEntity();
+    public ProfileView resetProfile(long accountId) {
+        profileRepository.delete(getProfileEntity(accountId));
+        ProfileEntity entity = getProfileEntity(accountId);
         return toProfileView(entity, toDomainProfile(entity));
     }
 
@@ -119,21 +122,23 @@ public class FitnessService {
     }
 
     @Transactional
-    public List<WorkoutView> daily() {
-        Profile profile = toDomainProfile(getProfileEntity());
-        return workoutRepository.findByWorkoutDateOrderByIdAsc(LocalDate.now()).stream()
+    public List<WorkoutView> daily(long accountId) {
+        Profile profile = toDomainProfile(getProfileEntity(accountId));
+        return workoutRepository
+            .findByAccount_IdAndWorkoutDateOrderByIdAsc(accountId, LocalDate.now()).stream()
             .map(workout -> toWorkoutView(workout, profile))
             .toList();
     }
 
     @Transactional
-    public WorkoutView addDaily(WorkoutRequest request) {
-        return toWorkoutView(createWorkout(request, LocalDate.now(), null), toDomainProfile(getProfileEntity()));
+    public WorkoutView addDaily(long accountId, WorkoutRequest request) {
+        return toWorkoutView(createWorkout(accountId, request, LocalDate.now(), null),
+            toDomainProfile(getProfileEntity(accountId)));
     }
 
     @Transactional
-    public void removeDaily(long id) {
-        WorkoutEntity workout = workoutRepository.findById(id)
+    public void removeDaily(long accountId, long id) {
+        WorkoutEntity workout = workoutRepository.findByIdAndAccount_Id(id, accountId)
             .orElseThrow(() -> new IllegalArgumentException("Workout not found."));
         if (!LocalDate.now().equals(workout.getWorkoutDate())) {
             throw new IllegalArgumentException("That workout is not in today's session.");
@@ -142,25 +147,27 @@ public class FitnessService {
     }
 
     @Transactional
-    public WeeklyView weekly() {
-        double target = getProfileEntity().getWeeklyTarget();
-        List<DayView> days = getWeek(toDomainProfile(getProfileEntity()));
+    public WeeklyView weekly(long accountId) {
+        double target = getProfileEntity(accountId).getWeeklyTarget();
+        List<DayView> days = getWeek(accountId, toDomainProfile(getProfileEntity(accountId)));
         return new WeeklyView(days, target,
             days.stream().mapToDouble(DayView::calories).sum());
     }
 
     @Transactional
-    public DayView addWeekly(String day, WorkoutRequest request) {
+    public DayView addWeekly(long accountId, String day, WorkoutRequest request) {
         String normalizedDay = normalizeDay(day);
-        createWorkout(request, null, normalizedDay);
-        return dayView(normalizedDay, workoutRepository.findByPlanDayOrderByIdAsc(normalizedDay)
-            .stream().map(existing -> toWorkoutView(existing, toDomainProfile(getProfileEntity()))).toList());
+        createWorkout(accountId, request, null, normalizedDay);
+        Profile profile = toDomainProfile(getProfileEntity(accountId));
+        return dayView(normalizedDay, workoutRepository
+            .findByAccount_IdAndPlanDayOrderByIdAsc(accountId, normalizedDay)
+            .stream().map(existing -> toWorkoutView(existing, profile)).toList());
     }
 
     @Transactional
-    public void removeWeekly(String day, long id) {
+    public void removeWeekly(long accountId, String day, long id) {
         String normalizedDay = normalizeDay(day);
-        WorkoutEntity workout = workoutRepository.findById(id)
+        WorkoutEntity workout = workoutRepository.findByIdAndAccount_Id(id, accountId)
             .orElseThrow(() -> new IllegalArgumentException("Workout not found."));
         if (!normalizedDay.equals(workout.getPlanDay())) {
             throw new IllegalArgumentException("That workout is not planned for " + normalizedDay + ".");
@@ -169,7 +176,7 @@ public class FitnessService {
     }
 
     @Transactional
-    public WeeklyView generateWeeklyPlan(GenerateRequest request) {
+    public WeeklyView generateWeeklyPlan(long accountId, GenerateRequest request) {
         if (request == null || request.days() == null || request.days() < 1 || request.days() > 7) {
             throw new IllegalArgumentException("Choose between 1 and 7 workout days.");
         }
@@ -182,7 +189,7 @@ public class FitnessService {
         }
 
         Intensity intensity = parseIntensity(request.intensity());
-        Profile profile = toDomainProfile(getProfileEntity());
+        Profile profile = toDomainProfile(getProfileEntity(accountId));
         Fitness[] selected = request.exerciseIds().subList(0, request.days()).stream()
             .map(catalog::find)
             .map(ExerciseCatalog.Definition::fitness)
@@ -194,22 +201,23 @@ public class FitnessService {
             throw new IllegalArgumentException("The selected exercises could not produce a weekly plan.");
         }
 
-        workoutRepository.deleteByPlanDayIsNotNull();
-        ProfileEntity profileEntity = getProfileEntity();
+        workoutRepository.deleteByAccount_IdAndPlanDayIsNotNull(accountId);
+        ProfileEntity profileEntity = getProfileEntity(accountId);
         profileEntity.setWeeklyTarget(request.weeklyCalorieTarget());
         profileRepository.save(profileEntity);
         for (int i = 0; i < plans.length; i++) {
             String exerciseId = request.exerciseIds().get(i);
             workoutRepository.save(new WorkoutEntity(
-                null, DAYS.get(i), exerciseId, intensity.name(), plans[i].getDuration()));
+                accountRepository.getReferenceById(accountId), null, DAYS.get(i), exerciseId,
+                intensity.name(), plans[i].getDuration()));
         }
-        List<DayView> plannedDays = getWeek(profile);
+        List<DayView> plannedDays = getWeek(accountId, profile);
         return new WeeklyView(plannedDays, request.weeklyCalorieTarget(),
             plannedDays.stream().mapToDouble(DayView::calories).sum());
     }
 
     @Transactional
-    public String targetedCalorieLoss(WeightLossRequest request) {
+    public String targetedCalorieLoss(long accountId, WeightLossRequest request) {
         if (request == null || request.targetWeight() == null
             || !Double.isFinite(request.targetWeight()) || request.targetWeight() <= 0) {
             throw new IllegalArgumentException("Target weight must be greater than zero.");
@@ -217,11 +225,11 @@ public class FitnessService {
         if (request.withInDays() == null) {
             throw new IllegalArgumentException("Enter the number of days available.");
         }
-        return new WeeklyExercise(new Fitness[0], toDomainProfile(getProfileEntity()))
+        return new WeeklyExercise(new Fitness[0], toDomainProfile(getProfileEntity(accountId)))
             .targetedCalorieLoss(request.targetWeight(), request.withInDays());
     }
 
-    private WorkoutEntity createWorkout(WorkoutRequest request, LocalDate date, String day) {
+    private WorkoutEntity createWorkout(long accountId, WorkoutRequest request, LocalDate date, String day) {
         if (request == null || request.exerciseId() == null) {
             throw new IllegalArgumentException("Choose an exercise.");
         }
@@ -231,13 +239,15 @@ public class FitnessService {
             throw new IllegalArgumentException("Duration must be between 1 and 300 minutes.");
         }
         return workoutRepository.save(new WorkoutEntity(
-            date, day, request.exerciseId(), intensity.name(), request.duration()));
+            accountRepository.getReferenceById(accountId), date, day,
+            request.exerciseId(), intensity.name(), request.duration()));
     }
 
-    private List<DayView> getWeek(Profile profile) {
+    private List<DayView> getWeek(long accountId, Profile profile) {
         List<DayView> days = new ArrayList<>();
         for (String day : DAYS) {
-            List<WorkoutView> workouts = workoutRepository.findByPlanDayOrderByIdAsc(day).stream()
+            List<WorkoutView> workouts = workoutRepository
+                .findByAccount_IdAndPlanDayOrderByIdAsc(accountId, day).stream()
                 .map(workout -> toWorkoutView(workout, profile))
                 .toList();
             days.add(dayView(day, workouts));
@@ -273,10 +283,11 @@ public class FitnessService {
         return new Profile(entity.getAge(), entity.getHeight(), entity.getWeight(), entity.getGender());
     }
 
-    private ProfileEntity getProfileEntity() {
-        return profileRepository.findById(PROFILE_ID).orElseGet(() ->
+    private ProfileEntity getProfileEntity(long accountId) {
+        return profileRepository.findByAccount_Id(accountId).orElseGet(() ->
             profileRepository.save(new ProfileEntity(
-                PROFILE_ID, "", 26, 1.7, 78, WEEKLY_CALORIE_TARGET, Gender.MALE, true)));
+                accountRepository.getReferenceById(accountId), "", 26, 1.7, 78,
+                WEEKLY_CALORIE_TARGET, Gender.MALE, true)));
     }
 
     private static Gender parseGender(String value) {
@@ -296,7 +307,7 @@ public class FitnessService {
     }
 
     private static String normalizeDay(String day) {
-        if (day == null) {
+        if (day == null || day.isBlank()) {
             throw new IllegalArgumentException("Choose a day of the week.");
         }
         String normalized = day.substring(0, 1).toUpperCase(Locale.ROOT)

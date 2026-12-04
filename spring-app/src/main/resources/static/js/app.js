@@ -18,14 +18,23 @@ const VIEW_TITLES = {
 let activeView = "dashboard";
 let state = null;
 let exercises = [];
+let currentAccount = null;
 
 async function api(path, options = {}) {
+  const method = (options.method || "GET").toUpperCase();
+  const headers = {
+    ...(options.body ? { "Content-Type": "application/json" } : {}),
+    ...options.headers
+  };
+  if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+    const csrf = document.cookie.split("; ").find(cookie => cookie.startsWith("XSRF-TOKEN="));
+    if (csrf) headers["X-XSRF-TOKEN"] = decodeURIComponent(csrf.slice("XSRF-TOKEN=".length));
+  }
   const response = await fetch(`${API}${path}`, {
     ...options,
-    headers: {
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      ...options.headers
-    }
+    method,
+    credentials: "same-origin",
+    headers
   });
   const text = await response.text();
   if (!response.ok) {
@@ -37,7 +46,9 @@ async function api(path, options = {}) {
         message = text;
       }
     }
-    throw new Error(message);
+    const error = new Error(message);
+    error.status = response.status;
+    throw error;
   }
   return text ? JSON.parse(text) : null;
 }
@@ -125,10 +136,10 @@ function closeMobileNav() {
 
 function updateProfileChip() {
   const profile = state.profile;
-  const name = profile.name || "Your profile";
+  const name = profile.name || currentAccount.email;
   document.getElementById("sidebarName").textContent = name;
   document.getElementById("sidebarMeta").textContent = profile.isSample ? "Sample data" : "Personal profile";
-  document.getElementById("sidebarAvatar").textContent = initials(profile.name);
+  document.getElementById("sidebarAvatar").textContent = initials(profile.name || currentAccount.email);
 }
 
 function renderDashboard() {
@@ -533,6 +544,17 @@ document.querySelectorAll("[data-open-daily]").forEach(button => {
 });
 document.getElementById("menuButton").addEventListener("click", openMobileNav);
 document.getElementById("mobileBackdrop").addEventListener("click", closeMobileNav);
+document.getElementById("logoutButton").addEventListener("click", async () => {
+  try {
+    await api("/auth/logout", { method: "POST" });
+    state = null;
+    currentAccount = null;
+    await api("/auth/csrf");
+    renderAuthGate("login", "You have signed out.");
+  } catch (error) {
+    reportError(error);
+  }
+});
 
 document.addEventListener("click", async event => {
   const viewLink = event.target.closest("[data-view-link]");
@@ -576,7 +598,70 @@ document.addEventListener("click", async event => {
   }
 });
 
-async function start() {
+function renderAuthGate(mode = "login", message = "", email = "") {
+  document.getElementById("appShell").hidden = true;
+  const gate = document.getElementById("authGate");
+  gate.hidden = false;
+  const registering = mode === "register";
+  gate.innerHTML = `
+    <section class="auth-card" aria-labelledby="authHeading">
+      <a class="brand auth-brand" href="/" aria-label="Stride home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M5 12h3l2.2-5.2a1 1 0 0 1 1.85.2L15 15l1.2-3h2.8"/></svg>
+        </span><span>Stride</span>
+      </a>
+      <p class="auth-eyebrow">YOUR FITNESS, IN FOCUS</p>
+      <h1 id="authHeading">${registering ? "Create your account" : "Welcome back"}</h1>
+      <p class="auth-copy">${registering
+        ? "Create a private space for your workouts, profile, and weekly plans."
+        : "Sign in to pick up where your training left off."}</p>
+      ${message ? `<p class="auth-message" role="status">${escapeHtml(message)}</p>` : ""}
+      <form class="auth-form" id="authForm">
+        <label for="authEmail">Email address</label>
+        <input id="authEmail" name="email" type="email" autocomplete="email" maxlength="254"
+          value="${escapeHtml(email)}" required>
+        <label for="authPassword">Password</label>
+        <input id="authPassword" name="password" type="password"
+          autocomplete="${registering ? "new-password" : "current-password"}"
+          ${registering ? 'minlength="12" maxlength="72"' : ""} required>
+        ${registering ? '<p class="auth-hint">Use at least 12 characters. Your data stays private to your account.</p>' : ""}
+        <button class="primary-button auth-submit" type="submit">${registering ? "Create account" : "Sign in"}</button>
+      </form>
+      <p class="auth-switch">${registering ? "Already have an account?" : "New to Stride?"}
+        <button type="button" id="authModeToggle">${registering ? "Sign in" : "Create an account"}</button>
+      </p>
+    </section>`;
+
+  document.getElementById("authModeToggle").addEventListener("click", () => {
+    renderAuthGate(registering ? "login" : "register", "", document.getElementById("authEmail").value);
+  });
+  document.getElementById("authForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const credentials = {
+      email: String(form.get("email")).trim(),
+      password: String(form.get("password"))
+    };
+    const submit = event.currentTarget.querySelector("button[type=submit]");
+    submit.disabled = true;
+    try {
+      currentAccount = await api(`/auth/${registering ? "register" : "login"}`, {
+        method: "POST",
+        body: JSON.stringify(credentials)
+      });
+      if (registering) {
+        renderAuthGate("login", "Account created. Sign in to continue.", credentials.email);
+        return;
+      }
+      await api("/auth/csrf");
+      await loadApplication();
+    } catch (error) {
+      renderAuthGate(mode, error.message || "Unable to complete that request.", credentials.email);
+    }
+  });
+}
+
+async function loadApplication() {
   try {
     const [dashboard, library] = await Promise.all([api("/dashboard"), api("/exercises")]);
     state = {
@@ -584,11 +669,37 @@ async function start() {
       weekly: Object.fromEntries(dashboard.week.map(day => [day.day, day.exercises]))
     };
     exercises = library;
+    document.getElementById("authGate").hidden = true;
+    document.getElementById("appShell").hidden = false;
     renderAll();
   } catch (error) {
+    if (error.status === 401) {
+      currentAccount = null;
+      renderAuthGate("login", "Your session has expired. Please sign in again.");
+      return;
+    }
     document.getElementById("dashboardView").innerHTML = `
       <div class="page-heading"><div><h1>Stride could not connect</h1><p>${escapeHtml(error.message)} Start the Spring Boot server and reload this page.</p></div></div>`;
     showToast("Unable to load fitness data from the server.", "error");
+  }
+}
+
+async function start() {
+  try {
+    await api("/auth/csrf");
+    try {
+      currentAccount = await api("/auth/me");
+    } catch (error) {
+      if (error.status !== 401) throw error;
+      renderAuthGate();
+      return;
+    }
+    await loadApplication();
+  } catch (error) {
+    document.getElementById("authGate").hidden = true;
+    document.getElementById("appShell").hidden = false;
+    document.getElementById("dashboardView").innerHTML = `
+      <div class="page-heading"><div><h1>Stride could not connect</h1><p>${escapeHtml(error.message)} Start the Spring Boot server and reload this page.</p></div></div>`;
   }
 }
 

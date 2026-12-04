@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="css/responsive.css">
 </head>
 <body>
-  <div class="app-shell">
+  <div class="app-shell" id="appShell" hidden>
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="#dashboard" aria-label="Stride dashboard">
         <span class="brand-mark" aria-hidden="true">
@@ -52,6 +52,7 @@
             <span id="sidebarMeta">Sample data</span>
           </div>
         </div>
+        <button class="logout-button" id="logoutButton" type="button">Sign out</button>
       </div>
     </aside>
 
@@ -80,6 +81,7 @@
     </main>
   </div>
 
+  <main class="auth-gate" id="authGate" hidden></main>
   <div class="mobile-backdrop" id="mobileBackdrop"></div>
   <div class="toast-region" id="toastRegion" aria-live="polite"></div>
 

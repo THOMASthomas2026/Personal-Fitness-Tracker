@@ -1,3 +1,5 @@
 /target/
 /stride-db.mv.db
 /stride-db.trace.db
+/stride-db-auth.mv.db
+/stride-db-auth.trace.db

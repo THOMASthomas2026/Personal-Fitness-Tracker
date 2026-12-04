@@ -1,6 +1,8 @@
 # Stride — Personal Fitness Tracker
 
-Stride is a responsive personal fitness dashboard built for a CS2010 Object-Oriented Programming Project 3 concept. It provides a clean interface for estimating BMI and BMR, tracking daily workouts, planning a seven-day schedule, and exploring the original assignment exercise categories.
+Stride is the Personal Fitness Tracker project. The original root HTML/CSS/JavaScript demo is preserved, and the current full-stack application is in `spring-app/`: Spring Boot serves its frontend and REST API while reusing the Java assignment's exercise and health calculations. See `spring-app/README.md` for local startup, account security, API details, and production database configuration.
+
+The root-level HTML frontend remains an independent legacy demo and uses browser `localStorage`; it is not the latest connected user-facing application. The Spring Boot static frontend is the intended version for the live deployment.
 
 ## Features
 
@@ -11,7 +13,7 @@ Stride is a responsive personal fitness dashboard built for a CS2010 Object-Orie
 - Daily workout builder with intensity and duration
 - Seven-day weekly workout planner
 - Estimated calorie calculations using MET values
-- Persistent profile and workout data using `localStorage`
+- The original frontend remains available as a standalone `localStorage` demo
 - Desktop sidebar and compact mobile navigation
 - Friendly validation and empty states
 
@@ -23,7 +25,7 @@ Stride is a responsive personal fitness dashboard built for a CS2010 Object-Orie
 - Browser `localStorage`
 - No build tools or runtime dependencies
 
-## Run locally
+## Run the original frontend locally
 
 From the project directory, start any static HTTP server.
 
@@ -64,13 +66,7 @@ Calories burned use:
 
 BMI and BMR are estimates for planning and learning purposes. They are not medical diagnoses or personalized medical advice.
 
-## Future improvements
-
-- Historical workout charts
-- Activity streaks and achievements
-- Exercise notes and personal records
-- Exportable workout summaries
-- Optional account synchronization
+For the connected Java application, run Spring Boot from `spring-app/` as described in its README. The repository-root `Dockerfile` packages that application for container deployment.
 
 ## Original Java assignment sources
 
