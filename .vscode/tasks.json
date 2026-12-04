@@ -1,0 +1,18 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Run Stride Spring Boot (localhost:8080)",
+			"type": "shell",
+			"command": "mvn",
+			"args": [
+				"-f",
+				"spring-app\\pom.xml",
+				"spring-boot:run"
+			],
+			"isBackground": true,
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}
