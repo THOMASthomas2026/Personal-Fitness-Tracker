@@ -71,3 +71,7 @@ BMI and BMR are estimates for planning and learning purposes. They are not medic
 - Exercise notes and personal records
 - Exportable workout summaries
 - Optional account synchronization
+
+## Original Java assignment sources
+
+`original-java/` contains the unmodified Java source files from the original CS2010 assignment. The Spring Boot app uses package-adapted copies under `spring-app/src/main/java/com/stride/fitness/domain/`; both versions are retained. The separate student ID file and local database are not included.
