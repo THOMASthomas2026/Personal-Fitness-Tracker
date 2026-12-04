@@ -619,10 +619,11 @@ function renderAuthGate(mode = "login", message = "", email = "") {
       <form class="auth-form" id="authForm">
         <label for="authEmail">Email address</label>
         <input id="authEmail" name="email" type="email" autocomplete="email" maxlength="254"
-          value="${escapeHtml(email)}" required>
+          value="${escapeHtml(email)}" placeholder="you@example.com" required>
         <label for="authPassword">Password</label>
         <input id="authPassword" name="password" type="password"
           autocomplete="${registering ? "new-password" : "current-password"}"
+          placeholder="${registering ? "Create a strong password" : "Enter your password"}"
           ${registering ? 'minlength="12" maxlength="72"' : ""} required>
         ${registering ? '<p class="auth-hint">Use at least 12 characters. Your data stays private to your account.</p>' : ""}
         <button class="primary-button auth-submit" type="submit">${registering ? "Create account" : "Sign in"}</button>

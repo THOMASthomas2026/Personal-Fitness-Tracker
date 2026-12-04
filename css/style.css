@@ -398,3 +398,38 @@ dialog {
 
 dialog::backdrop { background: rgba(32, 39, 33, .32); }
 .weekly-dialog-card { width: min(420px, calc(100vw - 32px)); padding: 20px; }
+
+/* Login and registration placeholders */
+.auth-placeholder-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+    margin: 0 0 16px;
+}
+
+.auth-placeholder-actions button {
+    min-height: 40px;
+    border-radius: 9px;
+    border: 1px solid #dce5dd;
+    padding: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .2s ease, transform .2s ease;
+}
+
+.auth-placeholder-login {
+    color: #285a43;
+    background: #ffffff;
+}
+
+.auth-placeholder-register {
+    color: #ffffff;
+    background: #285a43;
+    border-color: #285a43 !important;
+}
+
+.auth-placeholder-actions button:hover {
+    transform: translateY(-1px);
+    opacity: .9;
+}

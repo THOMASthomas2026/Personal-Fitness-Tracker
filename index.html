@@ -1,10 +1,10 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f6f2">
-  <title>Stride — Personal Fitness</title>
+  <title>Stride â€” Personal Fitness</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700&display=swap" rel="stylesheet">
@@ -44,6 +44,14 @@
         </button>
       </nav>
 
+      <div class="auth-placeholder-actions">
+        <button type="button" class="auth-placeholder-login" data-auth-placeholder="login">
+          Login
+        </button>
+        <button type="button" class="auth-placeholder-register" data-auth-placeholder="register">
+          Register
+        </button>
+      </div>
       <div class="sidebar-footer">
         <div class="profile-chip">
           <div class="avatar" id="sidebarAvatar">U</div>
@@ -87,5 +95,19 @@
   <script src="js/calculations.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/app.js"></script>
+  <script id="auth-placeholder-script">
+    document.addEventListener("click", function(event) {
+      const button = event.target.closest("[data-auth-placeholder]");
+      if (!button) return;
+
+      const name = button.dataset.authPlaceholder === "login"
+        ? "Login"
+        : "Registration";
+
+      alert(name + " is coming soon! Account features will be available in a future update.");
+    });
+  </script>
 </body>
 </html>
+
+

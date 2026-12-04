@@ -1,0 +1,64 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account | Personal Fitness</title>
+    <link rel="stylesheet" href="css/auth.css">
+    <script src="js/auth.js" defer></script>
+</head>
+<body>
+    <main class="auth-layout">
+        <a class="brand" href="index.html"><span class="brand-icon">F</span> Personal Fitness</a>
+
+        <section class="auth-card">
+            <span class="eyebrow">GET STARTED</span>
+            <h1>Create your account</h1>
+            <p class="subtitle">Start organizing your workouts and tracking your progress.</p>
+
+            <form data-auth-placeholder="register">
+                <label for="fullname">Full name</label>
+                <input id="fullname" name="fullname" type="text"
+                       placeholder="Your full name" autocomplete="name" required>
+
+                <label for="email">Email address</label>
+                <input id="email" name="email" type="email"
+                       placeholder="you@example.com" autocomplete="email" required>
+
+                <label for="password">Password</label>
+                <div class="password-field">
+                    <input id="password" name="password" type="password"
+                           placeholder="Create a password"
+                           autocomplete="new-password" minlength="8" required>
+                    <button type="button" data-toggle-password="password">Show</button>
+                </div>
+
+                <label for="confirm-password">Confirm password</label>
+                <div class="password-field">
+                    <input id="confirm-password" name="confirmPassword" type="password"
+                           placeholder="Enter your password again"
+                           autocomplete="new-password" minlength="8" required>
+                    <button type="button" data-toggle-password="confirm-password">Show</button>
+                </div>
+
+                <label class="checkbox-row">
+                    <input type="checkbox" name="terms" required>
+                    <span>I agree to the terms and privacy policy.</span>
+                </label>
+
+                <button class="primary-button" type="submit">Create account</button>
+                <p class="form-message" role="status"></p>
+            </form>
+
+            <p class="auth-switch">
+                Already have an account?
+                <a href="login.html" class="text-link">Sign in</a>
+            </p>
+
+            <a href="index.html" class="back-link">← Back to homepage</a>
+        </section>
+
+        <p class="security-note">A healthier routine begins here.</p>
+    </main>
+</body>
+</html>
