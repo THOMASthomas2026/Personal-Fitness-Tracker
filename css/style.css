@@ -102,7 +102,6 @@ button { cursor: pointer; }
 .brand-mark svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 .side-nav { display: grid; gap: 5px; }
-.sidebar-auth-links { display: grid; gap: 3px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .18); }
 
 .nav-item {
   display: flex;
@@ -119,7 +118,6 @@ button { cursor: pointer; }
 }
 
 .nav-item[href] { text-decoration: none; }
-.sidebar-auth-links .nav-item { padding-top: 9px; padding-bottom: 9px; font-size: 13px; }
 
 .nav-item svg {
   width: 19px;
