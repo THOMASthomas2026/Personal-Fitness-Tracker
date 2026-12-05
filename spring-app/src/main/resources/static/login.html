@@ -15,44 +15,30 @@
 </head>
 <body>
   <main class="auth-layout">
-    <a class="brand auth-brand" href="/" aria-label="Stride home">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M5 12h3l2.2-5.2a1 1 0 0 1 1.85.2L15 15l1.2-3h2.8"/></svg>
-      </span>
-      <span>Stride</span>
-    </a>
+    <section class="auth-card auth-card--login" aria-labelledby="loginHeading">
+      <a class="brand auth-brand" href="/" aria-label="Stride home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 12h4l2-6 4 12 2-6h4"/></svg>
+        </span>
+        <span>Stride</span>
+      </a>
+      <p class="auth-eyebrow">YOUR FITNESS, IN FOCUS</p>
+      <h1 id="loginHeading">Welcome back</h1>
+      <p class="auth-copy">Sign in to pick up where your training left off.</p>
+      <p class="auth-preview-note" role="note">Sign-in uses the Spring Boot account service. The static Vercel site needs a deployed backend.</p>
 
-    <section class="auth-card" aria-labelledby="loginHeading">
-      <p class="auth-eyebrow">WELCOME BACK</p>
-      <h1 id="loginHeading">Sign in to your account</h1>
-      <p class="auth-copy">Continue building healthier habits, one day at a time.</p>
-
-      <form class="auth-form" data-auth-placeholder="login">
+      <form class="auth-form" data-auth-form="login">
         <label for="email">Email address</label>
-        <input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required>
+        <input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email" maxlength="254" required>
 
-        <div class="label-row">
-          <label for="password">Password</label>
-          <a href="#" class="text-link" id="forgot-password">Forgot password?</a>
-        </div>
-        <div class="password-field">
-          <input id="password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
-          <button type="button" data-toggle-password="password">Show</button>
-        </div>
-
-        <label class="checkbox-row">
-          <input type="checkbox" name="remember">
-          <span>Remember me</span>
-        </label>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
         <button class="primary-button auth-submit" type="submit">Sign in</button>
         <p class="form-message" role="status" aria-live="polite"></p>
       </form>
 
-      <p class="auth-switch">Don't have an account? <a href="/register.html" class="text-link">Create one</a></p>
-      <a href="/" class="back-link">Back to Stride</a>
+      <p class="auth-switch">New to Stride? <a href="/register.html" class="text-link">Create an account</a></p>
     </section>
-
-    <p class="security-note">Your fitness journey starts with a single step.</p>
   </main>
 </body>
 </html>

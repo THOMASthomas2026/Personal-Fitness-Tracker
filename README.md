@@ -2,9 +2,9 @@
 
 Stride is the Personal Fitness Tracker project. The root-level HTML/CSS/JavaScript frontend is the visual source of truth and is what the current Vercel site publishes. The Spring Boot application in `spring-app/` is the connected full-stack version; it keeps the same visual identity while serving the REST API and real authentication.
 
-These are separate deployment targets: the root frontend uses browser `localStorage` and placeholder Login/Register controls, while the Spring application uses database-backed accounts and workouts. The Vercel static site does not run the Java backend. No Vercel deployment or production configuration is changed as part of local development. See [spring-app/README.md](./spring-app/README.md) for backend startup, admin security, API details, and deployment requirements.
+These are separate deployment targets: the root frontend uses browser `localStorage`; its Login and Register pages call the same-origin Spring authentication API when served by Spring Boot. The Admin page is an informational preview, and Sign out is not available on the static site because it has no authenticated session. The Vercel static site does not run the Java backend, so account creation and login there require deploying the Spring service and routing the API to it. See [spring-app/README.md](./spring-app/README.md) for backend startup, admin security, API details, and deployment requirements.
 
-The repository has no `vercel.json`, `.vercelignore`, or `package.json` deployment override, so the current Vercel site serves the root static frontend on the `main` branch. The `/admin` route exists only in Spring Boot; publishing this code does not make that backend or its database available on Vercel.
+The repository has no `vercel.json`, `.vercelignore`, or `package.json` deployment override, so the current Vercel site serves the root static frontend on the `main` branch. The real `/admin` route exists only in Spring Boot; the root `admin.html` is a static preview and does not make the backend or its database available on Vercel.
 
 ## Features
 
@@ -17,6 +17,8 @@ The repository has no `vercel.json`, `.vercelignore`, or `package.json` deployme
 - Estimated calorie calculations using MET values
 - The root frontend remains the standalone `localStorage` design reference
 - Desktop sidebar and compact mobile navigation
+- Login and registration forms with placeholders, CSRF-protected same-origin Spring API requests, and clear backend-unavailable errors on static hosting
+- Admin information preview without fabricated statistics or user records
 - Friendly validation and empty states
 
 ## Technology
@@ -49,11 +51,16 @@ Open `fitness-website/index.html` with the Live Server extension, or use another
 ```text
 fitness-website/
 ├── index.html
+├── login.html
+├── register.html
+├── admin.html
 ├── css/
 │   ├── style.css
-│   └── responsive.css
+│   ├── responsive.css
+│   └── auth.css
 ├── js/
 │   ├── app.js
+│   ├── auth.js
 │   ├── calculations.js
 │   ├── data.js
 │   └── storage.js

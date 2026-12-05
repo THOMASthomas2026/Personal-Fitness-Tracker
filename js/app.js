@@ -483,6 +483,9 @@ document.querySelectorAll("[data-open-daily]").forEach(button => {
 
 document.getElementById("menuButton").addEventListener("click", openMobileNav);
 document.getElementById("mobileBackdrop").addEventListener("click", closeMobileNav);
+document.getElementById("staticSignOut").addEventListener("click", () => {
+  showToast("Sign out is unavailable in this static preview; no account session is active.", "error");
+});
 
 document.addEventListener("click", event => {
   const viewLink = event.target.closest("[data-view-link]");

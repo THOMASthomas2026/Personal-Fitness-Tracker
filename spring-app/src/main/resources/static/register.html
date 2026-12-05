@@ -15,43 +15,30 @@
 </head>
 <body>
   <main class="auth-layout">
-    <a class="brand auth-brand" href="/" aria-label="Stride home">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M5 12h3l2.2-5.2a1 1 0 0 1 1.85.2L15 15l1.2-3h2.8"/></svg>
-      </span>
-      <span>Stride</span>
-    </a>
-
-    <section class="auth-card" aria-labelledby="registerHeading">
-      <p class="auth-eyebrow">START YOUR JOURNEY</p>
+    <section class="auth-card auth-card--register" aria-labelledby="registerHeading">
+      <a class="brand auth-brand" href="/" aria-label="Stride home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 12h4l2-6 4 12 2-6h4"/></svg>
+        </span>
+        <span>Stride</span>
+      </a>
+      <p class="auth-eyebrow">YOUR FITNESS, IN FOCUS</p>
       <h1 id="registerHeading">Create your account</h1>
-      <p class="auth-copy">Build healthier habits with a private space for your fitness progress.</p>
+      <p class="auth-copy">Create a private space for your workouts, profile, and weekly plans.</p>
 
-      <form class="auth-form" data-auth-placeholder="register">
-        <label for="fullname">Full name</label>
-        <input id="fullname" name="fullname" type="text" autocomplete="name" maxlength="60" placeholder="Your name" required>
-
+      <form class="auth-form" data-auth-form="register">
         <label for="email">Email address</label>
         <input id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>
 
         <label for="password">Password</label>
-        <div class="password-field">
-          <input id="password" name="password" type="password" autocomplete="new-password" placeholder="Create a password" required>
-          <button type="button" data-toggle-password="password">Show</button>
-        </div>
-
-        <label for="confirm-password">Confirm password</label>
-        <div class="password-field">
-          <input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Enter your password again" required>
-          <button type="button" data-toggle-password="confirm-password">Show</button>
-        </div>
+        <input id="password" name="password" type="password" autocomplete="new-password" minlength="12" placeholder="Create a strong password" required>
+        <p class="auth-field-note">Use 12+ characters. Passwords are stored as secure hashes.</p>
 
         <button class="primary-button auth-submit" type="submit">Create account</button>
         <p class="form-message" role="status" aria-live="polite"></p>
       </form>
 
       <p class="auth-switch">Already have an account? <a href="/login.html" class="text-link">Sign in</a></p>
-      <a href="/" class="back-link">Back to Stride</a>
     </section>
   </main>
 </body>
