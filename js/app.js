@@ -483,8 +483,45 @@ document.querySelectorAll("[data-open-daily]").forEach(button => {
 
 document.getElementById("menuButton").addEventListener("click", openMobileNav);
 document.getElementById("mobileBackdrop").addEventListener("click", closeMobileNav);
-document.getElementById("staticSignOut").addEventListener("click", () => {
-  showToast("Sign out is unavailable in this static preview; no account session is active.", "error");
+document.getElementById("staticSignOut").addEventListener("click", async () => {
+  if (window.location.protocol === "file:") {
+    window.location.assign("login.html");
+    return;
+  }
+
+  try {
+    const csrfResponse = await fetch("/api/auth/csrf", {
+      credentials: "same-origin",
+      headers: { Accept: "application/json" }
+    });
+    if (csrfResponse.status === 404) {
+      window.location.assign("login.html");
+      return;
+    }
+    if (!csrfResponse.ok) {
+      throw new Error(`Could not start sign out (${csrfResponse.status}).`);
+    }
+
+    const csrf = await csrfResponse.json();
+    if (!csrf || typeof csrf.token !== "string" || !csrf.token) {
+      throw new Error("The security service returned an invalid token.");
+    }
+
+    const logoutResponse = await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        Accept: "application/json",
+        "X-XSRF-TOKEN": csrf.token
+      }
+    });
+    if (!logoutResponse.ok) {
+      throw new Error(`Could not sign out (${logoutResponse.status}).`);
+    }
+    window.location.assign("login.html");
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : "Could not sign out.", "error");
+  }
 });
 
 document.addEventListener("click", event => {
