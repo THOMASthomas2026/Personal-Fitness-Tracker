@@ -2,6 +2,8 @@
 
 Stride is the Spring Boot full-stack version of the Personal Fitness OOP assignment. It keeps the original Java fitness domain as the calculation source and serves the responsive HTML/CSS/vanilla JavaScript UI and REST API from one application.
 
+The repository-root `css/` directory is the shared source for the base, responsive, and authentication styles. Maven includes those files in the Spring Boot static resources at build time; `static/css/spring.css` and `static/css/admin.css` contain only Spring-specific styles.
+
 ## Run
 
 Requirements: JDK 17+ and Maven 3.8+.

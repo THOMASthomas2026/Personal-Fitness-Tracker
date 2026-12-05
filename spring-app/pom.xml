@@ -73,6 +73,20 @@
   </dependencies>
 
   <build>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <resource>
+        <directory>${project.basedir}/../css</directory>
+        <targetPath>static/css</targetPath>
+        <includes>
+          <include>style.css</include>
+          <include>responsive.css</include>
+          <include>auth.css</include>
+        </includes>
+      </resource>
+    </resources>
     <plugins>
       <plugin>
         <groupId>org.springframework.boot</groupId>

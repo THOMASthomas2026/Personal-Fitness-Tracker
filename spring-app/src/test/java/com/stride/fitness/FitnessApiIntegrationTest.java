@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -104,6 +105,16 @@ class FitnessApiIntegrationTest {
         JsonNode allMuscles = objectMapper.readTree(
             allMusclesResult.getResponse().getContentAsString(StandardCharsets.UTF_8));
         org.junit.jupiter.api.Assertions.assertEquals(2, allMuscles.size());
+    }
+
+    @Test
+    void standaloneAuthenticationPlaceholderPagesArePublic() throws Exception {
+        mockMvc.perform(get("/login.html"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Sign in | Stride")));
+        mockMvc.perform(get("/register.html"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Create account | Stride")));
     }
 
     @Test

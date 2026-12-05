@@ -114,11 +114,10 @@ function renderDashboard() {
   const todayName = weeklyKeys[(new Date().getDay() + 6) % 7];
   const weeklyValues = weeklyKeys.map(day => totalCalories(state.weekly[day] || []));
   const maxWeekly = Math.max(500, ...weeklyValues);
-  const recentEntries = [
-    ...state.daily.slice(-3).reverse().map(entry => ({ ...entry, source: "Today" })),
-    { exerciseId: "cycling", duration: 35, intensity: "MEDIUM", source: "Yesterday" },
-    { exerciseId: "yoga", duration: 20, intensity: "LOW", source: "2 days ago" }
-  ].slice(0, 4);
+  const recentEntries = state.daily.slice(-4).reverse().map(entry => ({
+    ...entry,
+    source: "Today"
+  }));
 
   const dateText = new Intl.DateTimeFormat("en-US", {
     weekday: "long", month: "long", day: "numeric"
@@ -128,7 +127,7 @@ function renderDashboard() {
     <div class="page-heading">
       <div>
         <h1>${profile.isSample ? "Good morning" : `Good morning, ${escapeHtml(profile.name.split(" ")[0])}`}</h1>
-        <p>${profile.isSample ? "Here is today's sample activity." : "Here is today's activity."}</p>
+        <p>${profile.isSample ? "Here is your starting snapshot. Add your profile to personalize estimates." : "A steady plan starts with showing up."}</p>
       </div>
       <div class="date-label">${dateText}</div>
     </div>
@@ -190,10 +189,10 @@ function renderDashboard() {
 
       <article class="card activity-card">
         <div class="card-header">
-          <div><div class="card-kicker">Latest</div><h3>Recent activity</h3></div>
+          <div><div class="card-kicker">Today</div><h3>Recent activity</h3></div>
         </div>
         <div class="activity-list">
-          ${recentEntries.map(entry => {
+          ${recentEntries.length ? recentEntries.map(entry => {
             const exercise = exerciseById(entry.exerciseId);
             return `
               <div class="activity-item">
@@ -201,7 +200,7 @@ function renderDashboard() {
                 <div><strong>${exercise.name}</strong><span>${entry.source} · ${entry.duration} min</span></div>
                 <div class="activity-calories">${formatNumber(caloriesForEntry(entry))} kcal</div>
               </div>`;
-          }).join("")}
+          }).join("") : `<div class="empty-state">No activity yet. Add a workout to start your day.</div>`}
         </div>
       </article>
     </div>`;

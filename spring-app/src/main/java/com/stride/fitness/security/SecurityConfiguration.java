@@ -85,7 +85,8 @@ public class SecurityConfiguration {
                 .requestMatchers("/admin", "/admin.html", "/api/admin/**")
                     .access(adminAccountAccess(accountRepository))
                 .requestMatchers(
-                    "/", "/index.html", "/favicon.ico", "/css/**", "/js/**",
+                    "/", "/index.html", "/login.html", "/register.html",
+                    "/favicon.ico", "/css/**", "/js/**",
                     "/api/health", "/api/exercises", "/api/auth/csrf",
                     "/api/auth/register", "/api/auth/login"
                 ).permitAll()
