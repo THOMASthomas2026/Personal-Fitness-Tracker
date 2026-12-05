@@ -203,9 +203,9 @@
 .auth-layout .auth-switch .text-link { margin-left: 3px; }
 .auth-switch .text-link { color: var(--ink, #202721); font-weight: 700; }
 
-.admin-preview-card, .cms-launcher-card { width: min(100%, 500px); }
+.admin-preview-card { width: min(100%, 500px); }
 
-.admin-preview-icon, .cms-launcher-icon {
+.admin-preview-icon {
     display: grid;
     width: 48px;
     height: 48px;
@@ -217,14 +217,14 @@
     color: var(--green, #276849);
 }
 
-.admin-preview-icon svg, .cms-launcher-icon svg { width: 25px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.admin-preview-icon svg { width: 25px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .admin-preview-card .auth-eyebrow { margin-bottom: 3px; }
 .admin-preview-card h1 { margin-top: 7px; }
-.admin-preview-card .auth-preview-note, .cms-launcher-card .auth-preview-note { display: grid; gap: 5px; }
+.admin-preview-card .auth-preview-note { display: grid; gap: 5px; }
 
-.admin-preview-actions, .cms-launcher-actions { display: grid; gap: 10px; margin-top: 22px; }
-.admin-preview-actions .auth-submit, .cms-launcher-actions .auth-submit { margin: 0; }
-.admin-preview-actions .secondary-button, .cms-launcher-actions .secondary-button {
+.admin-preview-actions { display: grid; gap: 10px; margin-top: 22px; }
+.admin-preview-actions .auth-submit { margin: 0; }
+.admin-preview-actions .secondary-button {
     width: 100%;
     min-height: 49px;
     color: var(--ink);

@@ -19,7 +19,6 @@ The repository has no `vercel.json`, `.vercelignore`, or `package.json` deployme
 - Desktop sidebar and compact mobile navigation
 - Login and registration forms with placeholders, CSRF-protected same-origin Spring API requests, and clear backend-unavailable errors on static hosting
 - Admin information preview without fabricated statistics or user records
-- CMS launcher with a button to open the live Stride site; it does not edit content
 - Friendly validation and empty states
 
 ## Technology
@@ -55,7 +54,6 @@ fitness-website/
 ├── login.html
 ├── register.html
 ├── admin.html
-├── cms.html
 ├── css/
 │   ├── style.css
 │   ├── responsive.css
