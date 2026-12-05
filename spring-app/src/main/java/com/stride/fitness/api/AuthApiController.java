@@ -1,6 +1,7 @@
 package com.stride.fitness.api;
 
 import com.stride.fitness.persistence.FitnessAccountEntity;
+import com.stride.fitness.persistence.FitnessAccountRepository;
 import com.stride.fitness.security.RegistrationService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -18,6 +19,7 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
+import java.time.Instant;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -31,21 +33,24 @@ public class AuthApiController {
         @NotBlank @Email @Size(max = 254) String email,
         @NotBlank String password
     ) {}
-    public record AccountView(String email) {}
+    public record AccountView(String email, String role) {}
     public record CsrfView(String token) {}
 
     private final RegistrationService registrationService;
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository;
+    private final FitnessAccountRepository accountRepository;
 
     public AuthApiController(
         RegistrationService registrationService,
         AuthenticationManager authenticationManager,
-        SecurityContextRepository securityContextRepository
+        SecurityContextRepository securityContextRepository,
+        FitnessAccountRepository accountRepository
     ) {
         this.registrationService = registrationService;
         this.authenticationManager = authenticationManager;
         this.securityContextRepository = securityContextRepository;
+        this.accountRepository = accountRepository;
     }
 
     @GetMapping("/csrf")
@@ -56,7 +61,8 @@ public class AuthApiController {
     @PostMapping("/register")
     public ResponseEntity<AccountView> register(@Valid @RequestBody Credentials credentials) {
         FitnessAccountEntity account = registrationService.register(credentials.email(), credentials.password());
-        return ResponseEntity.status(HttpStatus.CREATED).body(new AccountView(account.getEmail()));
+        return ResponseEntity.status(HttpStatus.CREATED)
+            .body(new AccountView(account.getEmail(), account.getRole().name()));
     }
 
     @PostMapping("/login")
@@ -75,7 +81,9 @@ public class AuthApiController {
         SecurityContextHolder.setContext(context);
         securityContextRepository.saveContext(context, request, response);
         FitnessAccountEntity account = (FitnessAccountEntity) authentication.getPrincipal();
-        return new AccountView(account.getEmail());
+        account.recordLogin(Instant.now());
+        accountRepository.save(account);
+        return new AccountView(account.getEmail(), account.getRole().name());
     }
 
     @GetMapping("/me")
@@ -84,8 +92,11 @@ public class AuthApiController {
     ) {
         if (account == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(new AccountView(null));
+                .body(new AccountView(null, null));
         }
-        return ResponseEntity.ok(new AccountView(account.getEmail()));
+        return accountRepository.findById(account.getId())
+            .map(current -> ResponseEntity.ok(new AccountView(current.getEmail(), current.getRole().name())))
+            .orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(new AccountView(null, null)));
     }
 }

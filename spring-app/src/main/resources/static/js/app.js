@@ -140,6 +140,7 @@ function updateProfileChip() {
   document.getElementById("sidebarName").textContent = name;
   document.getElementById("sidebarMeta").textContent = profile.isSample ? "Sample data" : "Personal profile";
   document.getElementById("sidebarAvatar").textContent = initials(profile.name || currentAccount.email);
+  document.getElementById("adminNavLink").hidden = currentAccount.role !== "ADMIN";
 }
 
 function renderDashboard() {
@@ -679,6 +680,11 @@ async function loadApplication() {
       renderAuthGate("login", "Your session has expired. Please sign in again.");
       return;
     }
+    if (error.status === 403) {
+      currentAccount = null;
+      renderAuthGate("login", "This account is suspended or no longer active. Contact an administrator for help.");
+      return;
+    }
     document.getElementById("dashboardView").innerHTML = `
       <div class="page-heading"><div><h1>Stride could not connect</h1><p>${escapeHtml(error.message)} Start the Spring Boot server and reload this page.</p></div></div>`;
     showToast("Unable to load fitness data from the server.", "error");
@@ -691,8 +697,10 @@ async function start() {
     try {
       currentAccount = await api("/auth/me");
     } catch (error) {
-      if (error.status !== 401) throw error;
-      renderAuthGate();
+      if (error.status !== 401 && error.status !== 403) throw error;
+      renderAuthGate("login", error.status === 403
+        ? "This account is suspended or no longer active. Contact an administrator for help."
+        : "");
       return;
     }
     await loadApplication();

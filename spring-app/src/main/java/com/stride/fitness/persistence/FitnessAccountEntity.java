@@ -2,6 +2,8 @@ package com.stride.fitness.persistence;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -30,12 +32,28 @@ public class FitnessAccountEntity implements UserDetails {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    private AccountRole role = AccountRole.USER;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    private AccountStatus status = AccountStatus.ACTIVE;
+
+    @Column(name = "last_login_at")
+    private Instant lastLoginAt;
+
     protected FitnessAccountEntity() {
     }
 
     public FitnessAccountEntity(String email, String passwordHash) {
         this.email = email;
         this.passwordHash = passwordHash;
+    }
+
+    public FitnessAccountEntity(String email, String passwordHash, AccountRole role) {
+        this(email, passwordHash);
+        this.role = role;
     }
 
     @PrePersist
@@ -53,6 +71,30 @@ public class FitnessAccountEntity implements UserDetails {
         return email;
     }
 
+    public AccountRole getRole() {
+        return role;
+    }
+
+    public AccountStatus getStatus() {
+        return status;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getLastLoginAt() {
+        return lastLoginAt;
+    }
+
+    public void setStatus(AccountStatus status) {
+        this.status = status;
+    }
+
+    public void recordLogin(Instant lastLoginAt) {
+        this.lastLoginAt = lastLoginAt;
+    }
+
     @Override
     public String getUsername() {
         return email;
@@ -65,7 +107,7 @@ public class FitnessAccountEntity implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new SimpleGrantedAuthority("ROLE_USER"));
+        return List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
     }
 
     @Override
@@ -75,7 +117,7 @@ public class FitnessAccountEntity implements UserDetails {
 
     @Override
     public boolean isAccountNonLocked() {
-        return true;
+        return status == AccountStatus.ACTIVE;
     }
 
     @Override
@@ -85,6 +127,6 @@ public class FitnessAccountEntity implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return true;
+        return status == AccountStatus.ACTIVE;
     }
 }

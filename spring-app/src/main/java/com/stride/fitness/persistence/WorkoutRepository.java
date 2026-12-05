@@ -9,4 +9,6 @@ public interface WorkoutRepository extends JpaRepository<WorkoutEntity, Long> {
     List<WorkoutEntity> findByAccount_IdAndPlanDayOrderByIdAsc(Long accountId, String planDay);
     java.util.Optional<WorkoutEntity> findByIdAndAccount_Id(Long id, Long accountId);
     void deleteByAccount_IdAndPlanDayIsNotNull(Long accountId);
+    long countByWorkoutDate(LocalDate workoutDate);
+    long countByAccount_Id(Long accountId);
 }

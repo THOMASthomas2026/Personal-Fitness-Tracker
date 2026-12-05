@@ -1,8 +1,10 @@
 # Stride — Personal Fitness Tracker
 
-Stride is the Personal Fitness Tracker project. The original root HTML/CSS/JavaScript demo is preserved, and the current full-stack application is in `spring-app/`: Spring Boot serves its frontend and REST API while reusing the Java assignment's exercise and health calculations. See `spring-app/README.md` for local startup, account security, API details, and production database configuration.
+Stride is the Personal Fitness Tracker project. The root-level HTML/CSS/JavaScript frontend is the visual source of truth and is what the current Vercel site publishes. The Spring Boot application in `spring-app/` is the connected full-stack version; it keeps the same visual identity while serving the REST API and real authentication.
 
-The root-level HTML frontend remains an independent legacy demo and uses browser `localStorage`; it is not the latest connected user-facing application. The Spring Boot static frontend is the intended version for the live deployment.
+These are separate deployment targets: the root frontend uses browser `localStorage` and placeholder Login/Register controls, while the Spring application uses database-backed accounts and workouts. The Vercel static site does not run the Java backend. No Vercel deployment or production configuration is changed as part of local development. See [spring-app/README.md](./spring-app/README.md) for backend startup, admin security, API details, and deployment requirements.
+
+The repository has no `vercel.json`, `.vercelignore`, or `package.json` deployment override, so the current Vercel site serves the root static frontend on the `main` branch. The `/admin` route exists only in Spring Boot; publishing this code does not make that backend or its database available on Vercel.
 
 ## Features
 
@@ -13,7 +15,7 @@ The root-level HTML frontend remains an independent legacy demo and uses browser
 - Daily workout builder with intensity and duration
 - Seven-day weekly workout planner
 - Estimated calorie calculations using MET values
-- The original frontend remains available as a standalone `localStorage` demo
+- The root frontend remains the standalone `localStorage` design reference
 - Desktop sidebar and compact mobile navigation
 - Friendly validation and empty states
 
@@ -66,7 +68,7 @@ Calories burned use:
 
 BMI and BMR are estimates for planning and learning purposes. They are not medical diagnoses or personalized medical advice.
 
-For the connected Java application, run Spring Boot from `spring-app/` as described in its README. The repository-root `Dockerfile` packages that application for container deployment.
+For the connected Java application, run Spring Boot from `spring-app/` as described in its README. The repository-root `Dockerfile` packages that application for a compatible Java container host; it is not used by the current static Vercel deployment.
 
 ## Original Java assignment sources
 

@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.closeTo;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -13,6 +14,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.stride.fitness.persistence.FitnessAccountEntity;
 import com.stride.fitness.persistence.FitnessAccountRepository;
+import com.stride.fitness.persistence.AccountRole;
+import com.stride.fitness.persistence.AccountStatus;
+import com.stride.fitness.persistence.AdminAuditRepository;
 import com.stride.fitness.persistence.ProfileRepository;
 import com.stride.fitness.persistence.WorkoutRepository;
 import java.nio.charset.StandardCharsets;
@@ -48,6 +52,9 @@ class FitnessApiIntegrationTest {
     private FitnessAccountRepository accountRepository;
 
     @Autowired
+    private AdminAuditRepository auditRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Autowired
@@ -58,6 +65,7 @@ class FitnessApiIntegrationTest {
 
     @BeforeEach
     void clearDatabaseAndAuthenticate() throws Exception {
+        auditRepository.deleteAll();
         workoutRepository.deleteAll();
         profileRepository.deleteAll();
         accountRepository.deleteAll();
@@ -228,19 +236,128 @@ class FitnessApiIntegrationTest {
 
     @Test
     void registrationStoresOnlyAnEncodedPasswordAndDuplicateEmailIsRejected() throws Exception {
-        mockMvc.perform(withCsrf(post("/api/auth/register")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(
-                    Map.of("email", "new@example.com", "password", PASSWORD)))))
+        mockMvc.perform(withCsrf(
+                post("/api/auth/register")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(
+                        Map.of("email", "new@example.com", "password", PASSWORD, "role", "ADMIN")))))
             .andExpect(status().isCreated());
 
         FitnessAccountEntity registered = accountRepository.findByEmailIgnoreCase("new@example.com").orElseThrow();
         org.junit.jupiter.api.Assertions.assertNotEquals(PASSWORD, registered.getPassword());
+        org.junit.jupiter.api.Assertions.assertEquals(AccountRole.USER, registered.getRole());
         mockMvc.perform(withCsrf(post("/api/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(
                     Map.of("email", "NEW@example.com", "password", PASSWORD)))))
             .andExpect(status().isConflict());
+    }
+
+    @Test
+    void regularUsersCannotAccessAdminPagesOrEndpoints() throws Exception {
+        mockMvc.perform(authenticated(get("/api/admin/overview"), sessionCookie))
+            .andExpect(status().isForbidden());
+        mockMvc.perform(authenticated(get("/admin"), sessionCookie))
+            .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/overview"))
+            .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/admin"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void administratorCanInspectAndManageUsersWithAuditedStatusChanges() throws Exception {
+        FitnessAccountEntity administrator = accountRepository.saveAndFlush(
+            new FitnessAccountEntity("admin@example.com", passwordEncoder.encode(PASSWORD), AccountRole.ADMIN));
+        accountRepository.saveAndFlush(
+            new FitnessAccountEntity("extra@example.com", passwordEncoder.encode(PASSWORD)));
+        Cookie adminSession = login(administrator.getEmail(), PASSWORD);
+
+        perform(post("/api/daily")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"exerciseId":"cycling","intensity":"MEDIUM","duration":30}
+                    """))
+            .andExpect(status().isOk());
+
+        mockMvc.perform(authenticated(get("/api/auth/me"), adminSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.role").value("ADMIN"));
+        mockMvc.perform(authenticated(get("/api/admin/overview"), adminSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalUsers").value(3))
+            .andExpect(jsonPath("$.activeUsers").value(3))
+            .andExpect(jsonPath("$.suspendedUsers").value(0))
+            .andExpect(jsonPath("$.totalWorkouts").value(1))
+            .andExpect(jsonPath("$.averageWorkoutsPerUser").value(closeTo(1.0 / 3, 0.001)))
+            .andExpect(jsonPath("$.registrations", hasSize(12)))
+            .andExpect(jsonPath("$.workoutActivity", hasSize(7)));
+        mockMvc.perform(authenticated(get("/admin"), adminSession))
+            .andExpect(status().isOk());
+        mockMvc.perform(authenticated(get("/api/admin/users")
+                .param("role", "USER")
+                .param("status", "ACTIVE")
+                .param("q", "RUNNER")
+                .param("size", "1")
+                .param("sort", "createdAt")
+                .param("direction", "desc"), adminSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalElements").value(1))
+            .andExpect(jsonPath("$.content[0].email").value(EMAIL))
+            .andExpect(jsonPath("$.content[0].workoutCount").value(1))
+            .andExpect(jsonPath("$.content[0].weight").doesNotExist());
+        mockMvc.perform(authenticated(get("/api/admin/users")
+                .param("role", "USER")
+                .param("status", "ACTIVE")
+                .param("size", "1")
+                .param("sort", "createdAt")
+                .param("direction", "asc"), adminSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalElements").value(2))
+            .andExpect(jsonPath("$.totalPages").value(2))
+            .andExpect(jsonPath("$.content[0].email").value(EMAIL));
+        mockMvc.perform(authenticated(get("/api/admin/users")
+                .param("role", "USER")
+                .param("status", "ACTIVE")
+                .param("page", "1")
+                .param("size", "1")
+                .param("sort", "createdAt")
+                .param("direction", "asc"), adminSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[0].email").value("extra@example.com"));
+        mockMvc.perform(authenticated(get("/api/admin/users/{id}", accountRepository
+                .findByEmailIgnoreCase(EMAIL).orElseThrow().getId()), adminSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.email").value(EMAIL))
+            .andExpect(jsonPath("$.workoutCount").value(1))
+            .andExpect(jsonPath("$.weight").doesNotExist());
+
+        long userId = accountRepository.findByEmailIgnoreCase(EMAIL).orElseThrow().getId();
+        mockMvc.perform(authenticated(patch("/api/admin/users/{id}/status", administrator.getId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"SUSPENDED\"}"), adminSession))
+            .andExpect(status().isBadRequest());
+        mockMvc.perform(authenticated(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .patch("/api/admin/users/{id}/status", userId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"SUSPENDED\"}"), adminSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("SUSPENDED"));
+        mockMvc.perform(authenticated(get("/api/dashboard"), sessionCookie))
+            .andExpect(status().isForbidden());
+        mockMvc.perform(authenticated(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .patch("/api/admin/users/{id}/status", userId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"ACTIVE\"}"), adminSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("ACTIVE"));
+        mockMvc.perform(authenticated(get("/api/dashboard"), sessionCookie))
+            .andExpect(status().isUnauthorized());
+        mockMvc.perform(authenticated(get("/api/admin/audit"), adminSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalElements").value(2))
+            .andExpect(jsonPath("$.content[0].action").value("ACCOUNT_ACTIVATED"));
+        org.junit.jupiter.api.Assertions.assertEquals(2, auditRepository.count());
     }
 
     private Cookie login(String email, String password) throws Exception {

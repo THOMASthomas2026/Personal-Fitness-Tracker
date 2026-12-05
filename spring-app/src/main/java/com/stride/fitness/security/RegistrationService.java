@@ -2,6 +2,7 @@ package com.stride.fitness.security;
 
 import com.stride.fitness.persistence.FitnessAccountEntity;
 import com.stride.fitness.persistence.FitnessAccountRepository;
+import com.stride.fitness.persistence.AccountRole;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -31,7 +32,7 @@ public class RegistrationService {
         }
         try {
             return accountRepository.saveAndFlush(
-                new FitnessAccountEntity(normalizedEmail, passwordEncoder.encode(password)));
+                new FitnessAccountEntity(normalizedEmail, passwordEncoder.encode(password), AccountRole.USER));
         } catch (DataIntegrityViolationException exception) {
             throw new AccountConflictException("An account with this email already exists.");
         }
